@@ -303,11 +303,41 @@ function nativeFilterCopiesPixels(filter) {
   });
 }
 
+// RPG Maker MV's ToneFilter subclasses ColorMatrixFilter only to add the
+// adjustHue/adjustSaturation/adjustTone setters: same shader, same apply, one
+// pass. Battle windows share the screen tone filter, so treating it as an
+// authored program costs a getBounds walk and a filter plan per window per
+// frame and filters the whole bounds instead of the drawn regions.
+// PMJS_DISABLE_OPT=render.mv-tone-core-filter runs it as an authored program.
+var nativeMvToneCoreFilter = null;
+var nativeMvToneSetters = { constructor: true, adjustHue: true, adjustSaturation: true, adjustTone: true };
+if (typeof PMJS !== 'undefined' && PMJS.optimizations &&
+    typeof PMJS.optimizations.register === 'function') {
+  PMJS.optimizations.register({ id: 'render.mv-tone-core-filter', owner: 'pmjs-pixi4',
+    fallback: 'run RPG Maker MV ToneFilter as an authored filter program' });
+}
+function nativeFilterIsMvToneSetterSubclass(filter) {
+  if (nativeMvToneCoreFilter === null) {
+    var ToneConstructor = typeof ToneFilter === 'function' ? ToneFilter : null;
+    var Core = PIXI.filters && PIXI.filters.ColorMatrixFilter;
+    nativeMvToneCoreFilter = !!ToneConstructor && typeof Core === 'function' &&
+      Object.getPrototypeOf(ToneConstructor.prototype) === Core.prototype &&
+      Object.getOwnPropertyNames(ToneConstructor.prototype).every(function(name) {
+        return nativeMvToneSetters[name] === true;
+      }) &&
+      (typeof PMJS === 'undefined' || !PMJS.optimizations ||
+        PMJS.optimizations.isEnabled('render.mv-tone-core-filter')) ? ToneConstructor : false;
+  }
+  return !!nativeMvToneCoreFilter && filter.constructor === nativeMvToneCoreFilter;
+}
+
 function nativeFilterNeedsAuthoredProgram(filter) {
   if (!filter || !filter.fragmentSrc) return false;
+  var mvTone = nativeFilterIsMvToneSetterSubclass(filter);
   for (var index = 0; index < nativeCoreFilterContracts.length; index++) {
     var contract = nativeCoreFilterContracts[index];
-    if (filter.constructor === contract.Constructor) {
+    if (filter.constructor === contract.Constructor ||
+        mvTone && contract.Constructor === PIXI.filters.ColorMatrixFilter) {
       return filter.vertexSrc !== contract.vertex || filter.fragmentSrc !== contract.fragment ||
         filter.apply !== contract.apply || filter.resolution !== contract.resolution ||
         filter.padding !== contract.padding || filter.autoFit !== contract.autoFit ||
