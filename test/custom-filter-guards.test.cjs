@@ -7,6 +7,13 @@ const test = require('node:test');
 const vm = require('node:vm');
 const { makeHarness } = require('./helpers/scene-encoder-harness.cjs');
 
+// Fork: identity-filter elision (render.identity-filter-elision) skips zero-strength filters,
+// authored ones included. Upstream's exactness expectations run with it switched off.
+function exactFilters(sandbox) {
+  const registry = sandbox.PMJS.optimizations, enabled = registry.isEnabled;
+  registry.isEnabled = id => id !== 'render.identity-filter-elision' && enabled.call(registry, id);
+}
+
 function fixture() {
   const { sandbox, compatHits } = makeHarness();
   class Filter {
@@ -166,6 +173,7 @@ test('a late custom apply hook preserves a previously native filter chain', () =
 test('zero blur preserves authored shaders, apply hooks and subclasses', () => {
   for (const variant of ['fragment', 'apply', 'subclass']) {
     const { sandbox, Filter, node, plans } = fixture();
+    exactFilters(sandbox);
     class BlurFilter extends Filter {
       constructor() { super(); this.blurX = 0; this.blurY = 0; }
     }
@@ -340,4 +348,26 @@ test('a host without exceptional uniforms reports unsupported ColorMatrix encodi
   assert.equal(sandbox.nativeSceneFilter(node, [filter]).unsupported, true);
   assert.equal(plans.length, 0);
   assert.ok(compatHits.some(hit => hit[0] === 'render.filter-program'));
+});
+
+test('fork: zero blur with an authored shader or apply hook is elided while the optimization is on; subclasses are kept', () => {
+  for (const variant of ['fragment', 'apply', 'subclass']) {
+    const { sandbox, Filter, node, plans } = fixture();
+    class BlurFilter extends Filter {
+      constructor() { super(); this.blurX = 0; this.blurY = 0; }
+    }
+    sandbox.PIXI.filters.BlurFilter = BlurFilter;
+    class CustomBlur extends BlurFilter {}
+    const filter = variant === 'subclass' ? new CustomBlur() : new BlurFilter();
+    if (variant === 'fragment') filter.fragmentSrc = 'visible custom fragment';
+    if (variant === 'apply') filter.apply = function(manager, input, output, clear) {
+      manager.applyFilter(this, input, output, clear);
+    };
+    node.filterArea = { x: 0, y: 0, width: 32, height: 32 };
+    const result = sandbox.nativeSceneFilter(node, [filter, new Filter()]);
+    assert.equal(result.unsupported, false, variant);
+    assert.equal(plans.length, 1, variant);
+    // The elision matches BlurFilter itself, not subclasses (which may change what a pass does).
+    assert.equal(plans[0].passes.length, variant === 'subclass' ? 2 : 1, variant);
+  }
 });
