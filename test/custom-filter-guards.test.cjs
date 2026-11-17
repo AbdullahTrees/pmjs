@@ -272,6 +272,54 @@ test('changed shaders and subclasses run before a native identity-filter shortcu
   assert.equal(plans[2].passes[0].uniforms[0], 0.5);
 });
 
+test('fork: RPG Maker MV ToneFilter (setters only) takes the native colour-matrix path', () => {
+  function mvTone(sandbox, extra) {
+    const Core = sandbox.PIXI.filters.ColorMatrixFilter;
+    function ToneFilter() { Core.call(this); }
+    ToneFilter.prototype = Object.create(Core.prototype);
+    ToneFilter.prototype.constructor = ToneFilter;
+    ToneFilter.prototype.adjustHue = function() {};
+    ToneFilter.prototype.adjustSaturation = function(value) { this.matrix[0] += value / 255; };
+    ToneFilter.prototype.adjustTone = function(r) { this.matrix[4] = r / 255; };
+    if (extra) ToneFilter.prototype[extra] = function() {};
+    return ToneFilter;
+  }
+  // Pixi 4 filters are ES5 constructors (MV calls ColorMatrixFilter.call(this)).
+  function es5Core(sandbox) {
+    const Base = sandbox.PIXI.Filter;
+    function ColorMatrixFilter() {
+      this.fragmentSrc = 'identity fragment'; this.vertexSrc = 'vertex';
+      this.uniforms = { amount: 0.25, tint: [1, 0.5, 0.25] };
+      this.matrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    }
+    ColorMatrixFilter.prototype = Object.create(Base.prototype);
+    ColorMatrixFilter.prototype.constructor = ColorMatrixFilter;
+    sandbox.PIXI.filters.ColorMatrixFilter = ColorMatrixFilter;
+  }
+  function run({ extra = null, disabled = false } = {}) {
+    const { sandbox, node, plans } = fixture();
+    es5Core(sandbox);
+    // Re-evaluate so the core-filter contracts see the ES5 ColorMatrixFilter.
+    const file = path.join(__dirname, '../js/pmjs-pixi4/scene-filters.js');
+    if (disabled) {
+      const registry = sandbox.PMJS.optimizations, enabled = registry.isEnabled;
+      registry.isEnabled = id => id !== 'render.mv-tone-core-filter' && enabled.call(registry, id);
+    }
+    vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
+    sandbox.ToneFilter = mvTone(sandbox, extra);
+    const tone = new sandbox.ToneFilter();
+    tone.adjustSaturation(-255);
+    return { result: sandbox.nativeSceneFilter(node, [tone]), plans, tone };
+  }
+  const plain = run();
+  assert.equal(plain.result.groups.length, 1);
+  assert.equal(plain.result.groups[0].kind, 25);
+  assert.deepEqual(plain.result.groups[0].parameters.slice(0, 20), plain.tone.matrix);
+  assert.equal(plain.plans.length, 0, 'no authored filter plan');
+  assert.equal(run({ extra: 'apply' }).result.groups[0].kind, 31, 'a prototype that adds anything else stays authored');
+  assert.equal(run({ disabled: true }).result.groups[0].kind, 31, 'switch off restores the authored program');
+});
+
 test('authored filters update stale world bounds unless the caller supplied Pixi world state', () => {
   const { sandbox, Filter, node, plans } = fixture();
   const calls = [];
