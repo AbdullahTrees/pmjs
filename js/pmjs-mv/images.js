@@ -57,6 +57,19 @@ if (typeof ImageCache !== 'undefined') {
       if (Number.isFinite(value) && value >= 0) gameRequestedImageCachePixels = value;
     }
   });
+  // Memory cull (runner/diagnostics/memory-guard.cjs): drop every cached image MV's own
+  // truncation may drop, as if the cache limit were one pixel for one pass. _truncateCache keeps
+  // reserved and still-loading items; bitmaps held by sprites or windows stay alive.
+  globalThis.__pmjsMemoryCull = function() {
+    var cache = typeof ImageManager !== 'undefined' && ImageManager._imageCache;
+    if (!cache || !cache._items || typeof cache._truncateCache !== 'function') return null;
+    var before = Object.keys(cache._items).length;
+    var configured = configuredImageCacheMaxPixels;
+    configuredImageCacheMaxPixels = 1;
+    try { cache._truncateCache(); }
+    finally { configuredImageCacheMaxPixels = configured; }
+    return { cachedImages: before, keptImages: Object.keys(cache._items).length };
+  };
 }
 
 // Pending images must be held by MV's ImageCache. Once a Bitmap becomes ready,
