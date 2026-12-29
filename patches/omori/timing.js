@@ -9,7 +9,8 @@
     install: function() {
       if (!PMJS.optimizations.isEnabled(id)) return;
       var manager = globalThis.SceneManager;
-      var sources = ['f7bd76b11be965ea38a28a82c19ff331e4c924d02c37f9c57a904b31d540ef2a'];
+      var sources = ['f7bd76b11be965ea38a28a82c19ff331e4c924d02c37f9c57a904b31d540ef2a',
+        '92100bc807b2b8a7b42d0cab1495bc6b2122259c3d4bc9c2939f67fbcdcfefbf'];
       var mismatch = !manager || typeof manager.resume !== 'function' ? { missing: 'SceneManager.resume' } :
         PMJS.methods.sourceMismatch('SceneManager.determineRepeatNumber', manager.determineRepeatNumber, sources);
       if (mismatch) {

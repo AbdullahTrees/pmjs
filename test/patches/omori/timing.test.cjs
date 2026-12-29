@@ -20,7 +20,7 @@ function fixture({ enabled = true, qualified = true, resume = true, lateChange =
     SceneManager: manager, performance: { now: () => now },
   });
   context.PMJS.methods.matchesSource = (fn, accepted) => {
-    assert.equal(accepted.length, 1);
+    assert.equal(accepted.length, 2);
     return qualified && fn === guestRepeat;
   };
   runModule(context, 'patches/omori/timing.js');
