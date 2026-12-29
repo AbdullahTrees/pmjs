@@ -83,13 +83,23 @@ async function reclaimLegacyOutputs(cacheRoot, assets, logger) {
   }
 }
 
+// Keyed by the game's path; PMJS_PREPARATION_KEY names the directory instead, so a moved game
+// folder keeps its prepared assets.
+const environment = process.env;
+function preparationRoot(cacheRoot, gameRoot) {
+  const key = environment.PMJS_PREPARATION_KEY;
+  if (key && !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(key)) throw new Error('invalid PMJS_PREPARATION_KEY: ' + key);
+  const name = key ? 'key-' + key : checksum(gameRoot).slice(0, 16);
+  return path.join(path.resolve(cacheRoot), 'preparation-v1', name);
+}
+
 async function openPreparation({ gameRoot, cacheRoot, native, verifyHashes = false, images = true,
   shouldCancel = () => false, onProgress = () => {}, logger = console, offline = false, sourceRoots = [], preparationIdentity, initialPreparationIdentity }) {
   gameRoot = await fsp.realpath(gameRoot);
   sourceRoots = [gameRoot, ...await Promise.all(sourceRoots.map(root => fsp.realpath(root).catch(() => null)))].filter(Boolean);
   await fsp.mkdir(cacheRoot, { recursive: true });
   cacheRoot = await fsp.realpath(cacheRoot);
-  const root = path.join(path.resolve(cacheRoot), 'preparation-v1', checksum(gameRoot).slice(0, 16));
+  const root = preparationRoot(cacheRoot, gameRoot);
   await fsp.mkdir(root, { recursive: true });
   const releaseLock = await acquireLock(root, shouldCancel,
     () => onProgress({ phase: 'wait', completed: 0, total: 0 }), native.assets);
@@ -485,4 +495,4 @@ function createInvalidators(root, native, logger) {
   };
 }
 
-module.exports = { openPreparation, inventory, invalidateResults, invalidateCatalog, createInvalidators, installationReport };
+module.exports = { preparationRoot, openPreparation, inventory, invalidateResults, invalidateCatalog, createInvalidators, installationReport };

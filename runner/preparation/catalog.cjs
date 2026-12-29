@@ -8,7 +8,7 @@ const { performance } = require('node:perf_hooks');
 const { acquireLock, adoptInstalledLease } = require('./lifetime.cjs');
 const { automaticImageRecipes } = require('./recipes/yed-sideview.cjs');
 const { loadPackedCache } = require('./packed-cache.cjs');
-const { inventory, createInvalidators, installationReport } = require('./state.cjs');
+const { preparationRoot, inventory, createInvalidators, installationReport } = require('./state.cjs');
 const { readCacheMetadata, writeCacheMetadata } = require('./metadata.cjs');
 const { discoverAdapterProcessors, discoverBundledProcessors, loadProcessor, selectedOutputs } = require('./processors.cjs');
 const { CACHE_VERSION, PROCESSOR_IDENTITY } = require('./asset-format.cjs');
@@ -49,7 +49,9 @@ function signature(options) {
     portableIndex: options.portableIndexIdentity ?? (options.portableIndex ? hash(JSON.stringify(options.portableIndex)) : null),
     imageStorageVersion: native.assets.imageStorageVersion, width: options.width, height: options.height,
     sourceRoots: options.preparationIdentity ? [options.preparationIdentity, ...(options.sourceRoots || []).filter(root => !/^[a-f0-9]{64}$/.test(path.basename(root)))] : options.sourceRoots, bundleRoot: options.bundleRoot, virtualFiles: options.virtualFiles,
-    portDescriptors: options.portDescriptors, adapters: options.adapters };
+    // Adapters affect preparation only through the processors beside them, which loadCatalog
+    // compares separately, so the --patch list itself is not part of the signature.
+    portDescriptors: options.portDescriptors };
 }
 
 async function hashFile(file) {
@@ -225,7 +227,7 @@ async function loadCatalog(options) {
   try {
     const gameRoot = await fsp.realpath(options.gameRoot);
     const cacheRoot = await fsp.realpath(options.cacheRoot);
-    const root = path.join(cacheRoot, 'preparation-v1', hash(JSON.stringify(gameRoot)).slice(0, 16));
+    const root = preparationRoot(cacheRoot, gameRoot);
     releaseLock = await acquireLock(root, shouldCancel, () => {}, native.assets);
     if (!releaseLock) {
       warn('[pmjs] startup catalog unavailable; preparing assets: cannot acquire preparation lock');
@@ -445,4 +447,4 @@ async function loadCatalog(options) {
   } finally { releaseLock?.(); }
 }
 
-module.exports = { loadCatalog, saveCatalog, rebuildMarker };
+module.exports = { signature, loadCatalog, saveCatalog, rebuildMarker };
