@@ -179,3 +179,13 @@ test('nested parser batches restore the outer image selection after unused-sourc
  assert.equal(f.PMJS.images.preparedTileSet, 'caller');
  assert.equal(f.PMJS.images.preparedTileSource, 'caller.png');
 });
+test('map.prepared-tile-sets disabled loads tilesets without a prepared identity',()=>{
+  const on=fixture();
+  on.PMJS.optimizations={isEnabled:()=>true};
+  assert.equal(on.ImageManager.loadParserTileset('Sheet',0)._pmjsPreparedTileSet,'set-a');
+  const off=fixture();
+  off.PMJS.optimizations={isEnabled:id=>id!=='map.prepared-tile-sets'};
+  const bitmap=off.ImageManager.loadParserTileset('Sheet',0);
+  assert.ok(!bitmap._pmjsPreparedTileSet);
+  assert.equal(off.loads.at(-1).context,'');
+});
