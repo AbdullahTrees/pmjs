@@ -13,7 +13,7 @@ function harness(plugin, enabled = true) {
     phases: { on(phase, id, fn) { fn(); } },
     optimizations: { register() {}, isEnabled() { return enabled; }, refuse() {} },
     methods: { matchesText(text, hash) {
-      return crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex') === hash;
+      return crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex') === [].concat(hash)[0];
     } }
   } });
   const hash = crypto.createHash('sha256').update(plugin || '').digest('hex');

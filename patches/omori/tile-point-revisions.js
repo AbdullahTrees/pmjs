@@ -28,7 +28,8 @@
     }
     var tileLibraries = {
       v1: '1228449734581dd68791dc0618e353edaa2f324c123fe812ccaf88583beb5c25',
-      latest: '74f87d2af9b905189bf23e965b5f7428af39bc6be631241222bec16b8a90a140'
+      latest: '74f87d2af9b905189bf23e965b5f7428af39bc6be631241222bec16b8a90a140',
+      converted: '74f87d2af9b905189bf23e965b5f7428af39bc6be631241222bec16b8a90a140'
     };
     if (identity.retail ? digest !== tileLibraries[identity.retail] : ![
       'c9e842cac582436cffadf0cd11983ab5ec37c9dae619ac0473f6f86dc1036832',
