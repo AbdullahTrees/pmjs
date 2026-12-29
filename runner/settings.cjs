@@ -11,8 +11,8 @@ const entries = [
   { id: 'rebuild', label: 'Verify and repair assets next launch' }
 ];
 
-function createSettings({ native, fonts, storage }) {
-  let scale = 'default', frameRate = null, fpsCounter = false, active = false, waitingForRelease = false;
+function createSettings({ native, fonts, storage, fpsCounterDefault = false }) {
+  let scale = 'default', frameRate = null, fpsCounter = fpsCounterDefault === true, active = false, waitingForRelease = false;
   let selected = 0, error = false, dirty = true, confirming = false, confirmYes = false;
   let savedScale = scale, savedRate = frameRate, savedCounter = fpsCounter, saving = null;
   let rebuildRequested = false;
@@ -23,7 +23,8 @@ function createSettings({ native, fonts, storage }) {
       native.render.setPresentScaleMode(scale);
     }
     if (saved && [30, 60, 120].includes(saved.frameRate)) frameRate = saved.frameRate;
-    fpsCounter = saved?.fpsCounter === true;
+    // An explicit saved choice wins; otherwise keep the configured default.
+    if (saved && typeof saved.fpsCounter === 'boolean') fpsCounter = saved.fpsCounter;
     savedScale = scale; savedRate = frameRate; savedCounter = fpsCounter;
   } catch (error) {
     if (!(error instanceof SyntaxError)) console.warn('[pmjs] cannot read runtime settings:', error.message);
@@ -94,7 +95,7 @@ function createSettings({ native, fonts, storage }) {
         }).finally(() => { saving = null; dirty = true; });
         dirty = true;
         return true;
-      } else if (entries[selected].id === 'reset' && pressed.includes(0)) { nextScale = 'default'; nextRate = null; fpsCounter = false; }
+      } else if (entries[selected].id === 'reset' && pressed.includes(0)) { nextScale = 'default'; nextRate = null; fpsCounter = fpsCounterDefault === true; }
       else return true;
       if (nextScale !== scale) native.render.setPresentScaleMode(nextScale);
       scale = nextScale; frameRate = nextRate; error = false;
