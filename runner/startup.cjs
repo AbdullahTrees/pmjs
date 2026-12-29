@@ -77,7 +77,9 @@ async function runSession(input, diagnostics, setNative) {
     native.storage = createStorage(options.saveRoot);
     native.storage.captureSaveSnapshot = createSaveRecovery(options.saveRoot, native.storage).capture;
     settings = createSettings({ native,
-      fonts: options.preparationFonts, storage: native.storage, width: options.width, height: options.height });
+      fonts: options.preparationFonts, storage: native.storage, width: options.width, height: options.height,
+      // PMJS_FPS_COUNTER=1: the FPS counter starts on unless the player saved a choice.
+      fpsCounterDefault: hostProcess.env.PMJS_FPS_COUNTER === '1' });
     native.fs = createGameFilesystem(native.fs, path.join(options.saveRoot, 'game-files'));
     options.preparedGameRoots = prepareGameFiles(options, native);
     const preparationLifecycle = createPreparationLifecycle(options, native, settings, invalidations);
