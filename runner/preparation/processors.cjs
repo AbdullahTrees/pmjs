@@ -61,23 +61,27 @@ function loadProcessor(filename) {
   }
   return processor;
 }
+// A directory root is searched recursively; a file root (a --patch/--adapter file) only in its
+// own directory, where its processors sit beside it.
 function scanProcessorFiles(roots) {
   const found = new Set(), visited = new Set();
-  function visit(directory) {
+  function visit(directory, recursive) {
     let real;
     try { real = fs.realpathSync(directory); } catch { return; }
-    if (visited.has(real)) return;
-    visited.add(real);
+    const key = (recursive ? 'r:' : 'f:') + real;
+    if (visited.has(key) || visited.has('r:' + real)) return;
+    visited.add(key);
     for (const entry of fs.readdirSync(real, { withFileTypes: true })) {
       const filename = path.join(real, entry.name);
-      if (entry.isDirectory()) visit(filename);
+      if (entry.isDirectory()) { if (recursive) visit(filename, true); }
       else if (entry.isFile() && entry.name.endsWith(PROCESSOR_SUFFIX)) found.add(filename);
     }
   }
   for (const root of roots || []) {
     try {
       const stat = fs.statSync(root);
-      visit(stat.isDirectory() ? root : path.dirname(root));
+      if (stat.isDirectory()) visit(root, true);
+      else visit(path.dirname(root), false);
     } catch (_) {}
   }
   return [...found].sort();
