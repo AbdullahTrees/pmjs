@@ -31,6 +31,12 @@
     });
   });
   var stats = { selected: 0, refused: 0, unscoped: 0, reasons: Object.create(null) };
+  // Prepared tile sets: tileset loads take the map's prepared atlas identity (halo'd atlas pages
+  // instead of whole tileset sheets). Disable to draw tiles from ordinary sheets.
+  if (PMJS.optimizations && typeof PMJS.optimizations.register === 'function') {
+    PMJS.optimizations.register({ id: 'map.prepared-tile-sets', owner: 'pmjs-rpgmaker',
+      fallback: 'load tileset sheets without prepared atlas regions' });
+  }
   function refuse(reason) { stats.refused++; stats.reasons[reason] = (stats.reasons[reason] || 0)+1; return ''; }
   function stale(reason) {
     if (typeof NativeHost.assets.invalidateMapCatalog === 'function') NativeHost.assets.invalidateMapCatalog($gameMap.mapId());
@@ -40,6 +46,8 @@
   function selected() {
     if (!NativeHost.assets.mapPreparationEnabled || typeof $gameMap === 'undefined' || !$gameMap ||
         typeof $dataMap === 'undefined' || !$dataMap) return '';
+    if (PMJS.optimizations && typeof PMJS.optimizations.isEnabled === 'function' &&
+        !PMJS.optimizations.isEnabled('map.prepared-tile-sets')) return refuse('disabled');
     var entry = (NativeHost.assets.preparedMapIndex || {})[$gameMap.mapId()];
     if (!entry) return '';
     var currentTiled = typeof $gameMap.isTiledMap === 'function' && $gameMap.isTiledMap();
