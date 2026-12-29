@@ -983,7 +983,15 @@ function encodeNativeScene(stage, backgroundColor = null) {
 }
 
 function submitNativeScene(stage, backgroundColor = null) {
-  var packet = encodeNativeScene(stage, backgroundColor);
+  var frameStats = globalThis.pmjsFrameStats;
+  var packet;
+  if (frameStats) frameStats.enter(1); // encode
+  try {
+    packet = encodeNativeScene(stage, backgroundColor);
+  } finally {
+    if (frameStats) frameStats.leave(1);
+  }
+  if (frameStats) frameStats.addRecords(packet.count);
   if (!NativeHost.scene) {
     disposeNativeCustomFilterPlans(packet.customFilterPlans);
     throw new Error('native scene was not rendered: scene service unavailable');
@@ -992,8 +1000,13 @@ function submitNativeScene(stage, backgroundColor = null) {
     if (typeof NativeHost.render.setDuplicateSpriteCulling === 'function') {
       NativeHost.render.setDuplicateSpriteCulling(PMJS.optimizations.isEnabled('scene.duplicate-sprites'));
     }
-    NativeHost.scene.submit(packet.version, packet.metadata,
-      packet.values, packet.count);
+    if (frameStats) frameStats.enter(2); // submit
+    try {
+      NativeHost.scene.submit(packet.version, packet.metadata,
+        packet.values, packet.count);
+    } finally {
+      if (frameStats) frameStats.leave(2);
+    }
   } catch (error) {
     var resources = [];
     for (var recordIndex = 0; recordIndex < packet.count; recordIndex++) {
@@ -1051,6 +1064,8 @@ function renderNativeStage(stage, rootTransform, filterResolution, roundPixels,
   var renderHitsBefore = nativeRenderHitCount();
   try {
     if (NativeHost.scene) {
+      var frameStats = globalThis.pmjsFrameStats;
+      if (frameStats) frameStats.enter(0); // prepare
       var guestMapTransforms = !skipUpdateTransform && !options.worldState &&
         pmjsPixiRenderPreflight.usesGuestMapTransforms(stage);
       var plan = !skipUpdateTransform && !localTransforms && !guestMapTransforms &&
@@ -1067,6 +1082,7 @@ function renderNativeStage(stage, rootTransform, filterResolution, roundPixels,
       if (!nativeSceneTransformsPrepared && typeof prepareNativeMvWindowTransforms === 'function') {
         prepareNativeMvWindowTransforms(stage);
       }
+      if (frameStats) frameStats.leave(0);
       if (parentReplaced) {
         stage.parent = parent;
         parentReplaced = false;

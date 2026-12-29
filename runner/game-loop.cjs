@@ -15,7 +15,7 @@ function advanceDeadline(deadline, now, period) {
 }
 
 function createGameLoop({ native, timing, settings, dispatcher, preparationLifecycle,
-  diagnostics, memoryReclaimer, setRenderLimit, invalidations }) {
+  diagnostics, memoryReclaimer, setRenderLimit, invalidations, frameStats = null }) {
   let finishSession, cancelFrameSchedule, fpsCounter;
   let startupError;
   if (globalThis.__pmjsStartup) globalThis.__pmjsStartup.then(preparationLifecycle.complete).catch(error => { startupError = error; });
@@ -79,21 +79,27 @@ function createGameLoop({ native, timing, settings, dispatcher, preparationLifec
             globalThis.__pmjsReceiveInput(filterInput(input, captured));
           const frame = () => {
             native.beginFrame();
+            if (frameStats) frameStats.frameStart();
             return Promise.resolve(globalThis.__pmjsTick(now)).then(() => {
               if (dispatcher && dispatcher.stopped) return;
+              if (frameStats) frameStats.markTick();
               globalThis.__pmjsRender(now);
+              if (frameStats) frameStats.markRender();
               if (settings.isOpen()) settings.draw();
               else if (settings.isVisible()) settings.hide();
               native.renderFrame();
+              if (frameStats) frameStats.markRenderFrame();
               if (globalThis.__pmjsAfterPresent) globalThis.__pmjsAfterPresent();
               native.swapFrame();
               diagnostics.presented();
               fpsCounter.frame(settings.fpsCounter(), native.runtime.monotonicNow());
+              if (frameStats) frameStats.markSwap();
               invalidations.flush();
             });
           };
           const complete = dispatcher ? dispatcher.runFrame(frame) : frame();
           complete.then(async () => {
+            if (frameStats) frameStats.frameEnd();
             if (memoryReclaimer.pending) {
               // Engines without a boundary hook still get the critical-pressure trim.
               await memoryReclaimer.atBoundary(typeof globalThis.__pmjsMemoryReclamationBoundary === 'function' ?
