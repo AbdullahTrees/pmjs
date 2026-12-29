@@ -24,6 +24,7 @@
       return next(function(source) {
         if (!PMJS.methods.matchesText(source, [
           'a79788cc022caf920b7de7cc7b4fd25a5c299a9f012d49f6b3ca037d219df430',
+          '9c340f403ba259dae69bac787aed1cf17faad6666d1865904ad36c4640445a94',
           '9e8452454a926079589ebec9e8f7647c66eacc796429e2afec2fad1208af7b48'
         ])) {
           if (PMJS.optimizations.isEnabled(id)) PMJS.optimizations.refuse(id, 'unrecognized template map preload source', { plugin: 'YEP_EventCopier' });

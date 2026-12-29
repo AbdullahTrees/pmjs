@@ -5,7 +5,10 @@
 
   var manifests = {
     v1: '1ed1c9db88e07fef8600d06bf74b90907517c6eedf111d116ecf36fad1e267b1',
-    latest: '07201147f2a18ef74201bd6a19254ced4ea23f6cc120989fba1c092f2c30b4db'
+    latest: '07201147f2a18ef74201bd6a19254ced4ea23f6cc120989fba1c092f2c30b4db',
+    // The latest edition converted to plain files by the OMORI port: decryption and
+    // Steam code removed from eight plugins, Archeia_Steamworks dropped, the rest identical.
+    converted: '91611a2958b8bc0ebc4dd64adafa1ce6733a82e2ba090acd00167daa9f09109a'
   };
 
   function source(file) {
@@ -84,9 +87,9 @@
     if (!Object.hasOwn(writers, name)) return false;
     var expected = writers[name];
     if (typeof expected === 'string') return expected === digest;
-    if (version) return expected[version] === digest;
+    if (version) return (expected[version] || version === 'converted' && expected.latest) === digest;
     // With no known configuration this comparison is for diagnostics only.
-    return expected.v1 === digest || expected.latest === digest;
+    return expected.v1 === digest || expected.latest === digest || expected.converted === digest;
   }
 
   function finish(hash, mods) {
@@ -154,15 +157,15 @@
   // A single value applies to both editions. Never mix edition-specific writers.
   var writers = {
     "Archeia_CoreChanges": "154e7ade344209dca65790ee076fd913726cd13549f40b384c36c59b68fc0489",
-    "Aetherflow_PreloadEverything": "52df589b73bf8d4729697f1227e5ea5318769e46a4c217a65725f2920ce41f92",
+    "Aetherflow_PreloadEverything": {"v1":"52df589b73bf8d4729697f1227e5ea5318769e46a4c217a65725f2920ce41f92","latest":"52df589b73bf8d4729697f1227e5ea5318769e46a4c217a65725f2920ce41f92","converted":"2f25f4dd44bfd74ccbe55477cbb8a9a0a11819d18e8c71af23df3e448b7100ea"},
     "Community_Basic": "dd8a148cad81c9c3f1c442e302d1421521f5f90355922aa4fcf2e50bda7625e8",
-    "AudioStreaming": "a68dd5cd9ca087febafc3868d71770be16e7b80790089280e81ec880e2c569ae",
+    "AudioStreaming": {"v1":"a68dd5cd9ca087febafc3868d71770be16e7b80790089280e81ec880e2c569ae","latest":"a68dd5cd9ca087febafc3868d71770be16e7b80790089280e81ec880e2c569ae","converted":"c1e698ad9cf19bdb199783e55729762b98dc03ca8c398f2bd0be42d272549992"},
     "OggOnly": "dce218a451160d7fdc7edc9656104979d66babf9bd8dcb465d8b3e830b61a389",
     "YEP_CoreEngine": "eaed746e120e0ac5d763f11b0a2e3595a3846e0100444fda589b3c5b9c4249d4",
     "YEP_LoadCustomFonts": "c41839917bcdcbce8f41394d4c214cbdd5e2879ee6418cb65fc5e362f0eb1bb9",
-    "GTP_CoreUpdates": {"v1":"93d6e81be2039774fd524e207f8e75f354f59699ad791f3ec1aa1cf32ddfc6a4","latest":"8960341e33bd5fc8ffff40d49631389fcd2a9253fb3d8bd10eca742b386fcadd"},
+    "GTP_CoreUpdates": {"v1":"93d6e81be2039774fd524e207f8e75f354f59699ad791f3ec1aa1cf32ddfc6a4","latest":"8960341e33bd5fc8ffff40d49631389fcd2a9253fb3d8bd10eca742b386fcadd","converted":"bd467c6dbdcee793eb50ec852e56a2dc8499c43ce1dab8ab840dc16a9651a7cd"},
     "fuku_testpack": "3feec14a2b50c4736e9ca0c43de06ad43a223eb4a5529d163319cc5e37951a7d",
-    "YED_Tiled": "2d211e706fee1f472553345d14cf976146ca33f6261188d98147094766584075",
+    "YED_Tiled": {"v1":"2d211e706fee1f472553345d14cf976146ca33f6261188d98147094766584075","latest":"2d211e706fee1f472553345d14cf976146ca33f6261188d98147094766584075","converted":"cd32f71f99c4e5d3c3e9695457d03e96b2a35dc947340424fc1c8a48541191ef"},
     "AEL_TilesetPropertyRegions": "8796f9cb6561881fb692b28251756f4553349d1c02d811d68051cf62c36f4f57",
     "KEN_PictureBelowChars": "aca8f7083593278d789d2d4d46c7bda97b56c24e9ca0b085071da3d3d5b65a78",
     "YSP_VideoPlayer": "8d32078651e7a4fd1ff7b0b7bb8699cda99bb2709a92dd80c79252c21ba7fccb",
@@ -206,11 +209,11 @@
     "Custom_Character_Rectangles": "4786b404626338134b65d4cd53fdb2e751d8541435e749e0898db9ea2653b259",
     "fuku_EventTremble": {"v1":"d3b177b6c5f5e5f8a73852f23ea5b5530c5657f154a269a8b26aac535dd60b41","latest":"62e8dab2ede205dc06b4ddd3002de1f66fd7b7c276c7f64f45b7bf47bbbe8e65"},
     "PresetAnimations": "e8da795d1c5c06b22e749fb312670a02cd1d1347ea486a5cb0c2ce89e59e4c44",
-    "YEP_EventCopier": "a79788cc022caf920b7de7cc7b4fd25a5c299a9f012d49f6b3ca037d219df430",
+    "YEP_EventCopier": {"v1":"a79788cc022caf920b7de7cc7b4fd25a5c299a9f012d49f6b3ca037d219df430","latest":"a79788cc022caf920b7de7cc7b4fd25a5c299a9f012d49f6b3ca037d219df430","converted":"9c340f403ba259dae69bac787aed1cf17faad6666d1865904ad36c4640445a94"},
     "YEP_EventEncounterAid": "db60e787407092ea4a86bbb435912c28c2da0cea1895204ecbd1ba1bfe912882",
     "YEP_EventMiniLabel": {"v1":"49d538258a08f10acce231ad2e7425c1ba6db62c8f06b3a9599a72960b6b8115","latest":"1da94dd99140974564750eadd851a4b05c382ee7e3442fa8a6bf8290c36729fd"},
-    "YEP_EventMorpher": "670963598526e38abbae1154e53d4a952cbe02eb2295b1d54185e9bd6f7a39eb",
-    "YEP_EventSpawner": "389bbf704bd71ba1c26629a2ffb6611a5df8e6e3eb8b898fd7e396377d48a7eb",
+    "YEP_EventMorpher": {"v1":"670963598526e38abbae1154e53d4a952cbe02eb2295b1d54185e9bd6f7a39eb","latest":"670963598526e38abbae1154e53d4a952cbe02eb2295b1d54185e9bd6f7a39eb","converted":"ef873d7d28a5fd237d4af4c46014703077e63a104603f2cf335f2ffa83981ca1"},
+    "YEP_EventSpawner": {"v1":"389bbf704bd71ba1c26629a2ffb6611a5df8e6e3eb8b898fd7e396377d48a7eb","latest":"389bbf704bd71ba1c26629a2ffb6611a5df8e6e3eb8b898fd7e396377d48a7eb","converted":"04503f11acef81967d0d615acd8b104d438a13d577bf5c6e9f57f961b0b86f05"},
     "YEP_EventSpriteOffset": "9372adeabc3b7a0ec41797bda9cde556a1c408a008ce5d0cd6b9b8c1d3a68312",
     "YEP_EventStepAniOpt": "d5a116f0e5e89cfa9b280cbf67a821625f11cf331154ad0460d73304115eb4f2",
     "YEP_EventHitboxResize": "8debd21a9fa69b89df1658f76ddc67ce4d371997c092c10dca8e4ffa5c0403d4",
@@ -302,7 +305,7 @@
     "--------------------": {"v1":"62d8301da8411bc4e7775def3296ca771a57d37bb2a7dadbd2492b0465950882"},
     "Olivia_MapDisplayNameCore": "7ff80641b70bedea105a50e1c680435503b81efbaeb127aed22dc6d1c0ff70dd",
     "TDS Footprints": "a09002d1df54eeb75d93bfdbabb7e6d92eaa01514616818a372c4bc49b4e4aec",
-    "GTP_OmoriFixes": {"v1":"6abebbcd2620f9cef2380ec9dee5e56df6ea9ca0a28cfa17e2ea23d0c49b8706","latest":"08cf827f0d3345f341eaba12a956a7ddc959e175b792f7b7ab2d28a4dfce153c"},
+    "GTP_OmoriFixes": {"v1":"6abebbcd2620f9cef2380ec9dee5e56df6ea9ca0a28cfa17e2ea23d0c49b8706","latest":"08cf827f0d3345f341eaba12a956a7ddc959e175b792f7b7ab2d28a4dfce153c","converted":"3d9d36166e07a86ca0dd2a8a6ad3a9fc129d8e0f3eec2fcffd4a764a4d76774a"},
     "DisableMouse": "3d9583e09dfebfd1da58ab876ec4bc9ae2fceba66e09d516388464efbb5c80b5"
   };
 })();

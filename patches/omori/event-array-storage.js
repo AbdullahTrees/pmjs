@@ -104,7 +104,8 @@
     PMJS.plugins.interceptLoad('YEP_EventSpawner', id, function(next) {
       return next(function(source) {
         if (!PMJS.optimizations.isEnabled(id)) return source;
-        if (!PMJS.methods.matchesText(source, '389bbf704bd71ba1c26629a2ffb6611a5df8e6e3eb8b898fd7e396377d48a7eb')) {
+        if (!PMJS.methods.matchesText(source, ['389bbf704bd71ba1c26629a2ffb6611a5df8e6e3eb8b898fd7e396377d48a7eb',
+            '04503f11acef81967d0d615acd8b104d438a13d577bf5c6e9f57f961b0b86f05'])) {
           PMJS.optimizations.refuse(id, 'unrecognized event spawner', { plugin: 'YEP_EventSpawner' });
           return source;
         }
