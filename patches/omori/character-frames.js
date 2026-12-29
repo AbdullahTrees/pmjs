@@ -28,7 +28,9 @@
     var mismatch = !custom && { missing: '_TDS_.CustomCharacterRectangles' } ||
       !base && { missing: '_TDS_.OmoriBASE' } || !emf && { missing: 'ModernAlgebra.EMF' } ||
       check('Sprite_Character.updateCharacterFrame', original, '61f013f3e685102f24712e68f58e322320f9d8eeff9a2829c9f892eca7385b61') ||
-      check('_TDS_.OmoriBASE.Sprite_Character_updateCharacterFrame', base.Sprite_Character_updateCharacterFrame, 'cad75eb891c406dd62c3020730a506d6d3e18677989b51047e86162c58b102dd') ||
+      check('_TDS_.OmoriBASE.Sprite_Character_updateCharacterFrame', base.Sprite_Character_updateCharacterFrame,
+        ['cad75eb891c406dd62c3020730a506d6d3e18677989b51047e86162c58b102dd',
+          '7c1078af93150cc8cc49233dcfcfe7f0e77a9c2d6aef5d927d83907fd2677de8']) ||
       check('ModernAlgebra.EMF.SpriteCharacter_patternWidth', emf.SpriteCharacter_patternWidth, '46d44179ca8be450446e5486f0833d96341cccf2818bc772256de52f0ab5e3f6');
     for (var key of names) {
       if (mismatch) break;
